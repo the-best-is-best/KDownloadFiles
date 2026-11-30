@@ -2,8 +2,7 @@ package io.github.kdownloadfile
 
 import io.github.kdownloadfile.configration.KDownloadFileConfiguration
 import io.github.kdownloadfile.internal.ProgressReporter
-import io.github.kdownloadfile.internal.withProgress
-import kotlinx.coroutines.CancellationException
+import io.github.kdownloadfile.internal.runTransfer
 
 /**
  * Downloads [url] with a single request and saves it as [fileName].
@@ -15,6 +14,8 @@ import kotlinx.coroutines.CancellationException
  *
  * @param onProgress called while the file downloads, on the caller's coroutine (so it can update
  *   the UI directly).
+ * @param id identifies this call in [KDownloadEvents] (generated when left out); pass your own
+ *   when shared code starts the download and a screen elsewhere shows it.
  * @return the path of the saved file, which can be passed to [openFile].
  */
 suspend fun downloadFile(
@@ -24,16 +25,9 @@ suspend fun downloadFile(
     configuration: KDownloadFileConfiguration = KDownloadFileConfiguration(),
     customHeaders: Map<String, String> = emptyMap(),
     onProgress: ((KDownloadProgress) -> Unit)? = null,
-): Result<String> = try {
-    Result.success(
-        withProgress(onProgress) { progress ->
-            platformDownloadFile(url, fileName, folderName, configuration, customHeaders, progress)
-        }
-    )
-} catch (e: CancellationException) {
-    throw e
-} catch (e: Throwable) {
-    Result.failure(e)
+    id: String? = null,
+): Result<String> = runTransfer(id, KDownloadEvent.Kind.Download, fileName, onProgress) { progress ->
+    platformDownloadFile(url, fileName, folderName, configuration, customHeaders, progress)
 }
 
 /** Downloads and saves the file; returns its path and throws on failure. */

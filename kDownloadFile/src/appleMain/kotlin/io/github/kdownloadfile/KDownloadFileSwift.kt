@@ -7,6 +7,9 @@ import kotlinx.cinterop.usePinned
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import platform.Foundation.NSData
+import platform.Foundation.NSThread
+import platform.darwin.dispatch_async
+import platform.darwin.dispatch_get_main_queue
 import platform.posix.memcpy
 
 /**
@@ -38,16 +41,20 @@ object KDownloadFileSwift {
         downloadFile(url, fileName, folderName, onProgress = onProgress?.toKotlin()).toOutcome()
     }
 
-    /** Like [download], with custom headers (for example `["Authorization": "Bearer …"]`) and configuration. */
+    /**
+     * Like [download], with custom headers (for example `["Authorization": "Bearer …"]`), configuration,
+     * and an [id] that identifies this download in [addListener] events.
+     */
     suspend fun download(
         url: String,
         fileName: String,
         folderName: String?,
         headers: Map<String, String>,
         configuration: KDownloadFileConfiguration,
+        id: String?,
         onProgress: ((FileProgress) -> Unit)?,
     ): FileOutcome = withContext(Dispatchers.Main) {
-        downloadFile(url, fileName, folderName, configuration, headers, onProgress?.toKotlin()).toOutcome()
+        downloadFile(url, fileName, folderName, configuration, headers, onProgress?.toKotlin(), id).toOutcome()
     }
 
     /** Saves [data] you already have (for example from your own URLSession call), like [saveFile]. */
@@ -62,6 +69,67 @@ object KDownloadFileSwift {
 
     /** Shows the file with the system preview. */
     fun open(path: String) = openFile(path)
+
+    /**
+     * Listens to every download and save in the app, also the ones shared Kotlin code started
+     * (see [KDownloadEvents]). [listener] is called on the main thread. Keep the returned
+     * registration and call `remove()` when the screen goes away.
+     *
+     * ```swift
+     * let registration = KDownloadFileSwift.shared.addListener { event in
+     *     switch event {
+     *     case let p as FileEvent.Progress: self.percent[p.id] = p.progress.percent
+     *     case let f as FileEvent.Finished: self.outcome[f.id] = f.outcome
+     *     default: break
+     *     }
+     * }
+     * ```
+     */
+    fun addListener(listener: (FileEvent) -> Unit): KDownloadListenerRegistration =
+        KDownloadEvents.addListener { event ->
+            val swiftEvent = event.toSwift()
+            if (NSThread.isMainThread) listener(swiftEvent)
+            else dispatch_async(dispatch_get_main_queue()) { listener(swiftEvent) }
+        }
+}
+
+/** An event of [KDownloadFileSwift.addListener]; check it with `as?` / `is` in Swift. */
+sealed class FileEvent {
+    abstract val id: String
+    abstract val fileName: String
+
+    /** True for a download, false for a save. */
+    abstract val isDownload: Boolean
+
+    class Started internal constructor(
+        override val id: String,
+        override val fileName: String,
+        override val isDownload: Boolean,
+    ) : FileEvent()
+
+    class Progress internal constructor(
+        override val id: String,
+        override val fileName: String,
+        override val isDownload: Boolean,
+        val progress: FileProgress,
+    ) : FileEvent()
+
+    class Finished internal constructor(
+        override val id: String,
+        override val fileName: String,
+        override val isDownload: Boolean,
+        val outcome: FileOutcome,
+    ) : FileEvent()
+}
+
+private fun KDownloadEvent.toSwift(): FileEvent {
+    val isDownload = kind == KDownloadEvent.Kind.Download
+    return when (this) {
+        is KDownloadEvent.Started -> FileEvent.Started(id, fileName, isDownload)
+        is KDownloadEvent.Progress -> FileEvent.Progress(id, fileName, isDownload, progress.toSwift())
+        is KDownloadEvent.Succeeded -> FileEvent.Finished(id, fileName, isDownload, FileOutcome.Success(path))
+        is KDownloadEvent.Failed -> FileEvent.Finished(id, fileName, isDownload, error.toOutcome())
+    }
 }
 
 /**
@@ -93,28 +161,30 @@ sealed class FileOutcome {
 }
 
 private fun ((FileProgress) -> Unit).toKotlin(): (KDownloadProgress) -> Unit = { progress ->
-    val known = progress.percent != null
-    this(
-        FileProgress(
-            bytesDone = progress.bytesDone,
-            totalBytes = if (known) progress.totalBytes ?: -1 else -1,
-            percent = progress.percent ?: -1,
-            fraction = progress.fraction?.toDouble() ?: 0.0,
-            isSizeKnown = known,
-        )
+    this(progress.toSwift())
+}
+
+private fun KDownloadProgress.toSwift(): FileProgress {
+    val known = percent != null
+    return FileProgress(
+        bytesDone = bytesDone,
+        totalBytes = if (known) totalBytes ?: -1 else -1,
+        percent = percent ?: -1,
+        fraction = fraction?.toDouble() ?: 0.0,
+        isSizeKnown = known,
     )
 }
 
 private fun Result<String>.toOutcome(): FileOutcome = fold(
     onSuccess = { path -> FileOutcome.Success(path) },
-    onFailure = { error ->
-        when (error) {
-            is KDownloadFileHttpException -> FileOutcome.HttpError(error.statusCode)
-            is KDownloadFileNoInternetException -> FileOutcome.NoInternet()
-            else -> FileOutcome.Failed(error.message ?: error.toString())
-        }
-    },
+    onFailure = { error -> error.toOutcome() },
 )
+
+private fun Throwable.toOutcome(): FileOutcome = when (this) {
+    is KDownloadFileHttpException -> FileOutcome.HttpError(statusCode)
+    is KDownloadFileNoInternetException -> FileOutcome.NoInternet()
+    else -> FileOutcome.Failed(message ?: toString())
+}
 
 @OptIn(ExperimentalForeignApi::class)
 private fun NSData.toByteArray(): ByteArray {

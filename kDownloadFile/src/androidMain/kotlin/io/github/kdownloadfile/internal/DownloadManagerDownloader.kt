@@ -124,13 +124,21 @@ private suspend fun awaitDownload(
         IntentFilter(DownloadManager.ACTION_DOWNLOAD_COMPLETE),
         ContextCompat.RECEIVER_EXPORTED
     )
-    continuation.invokeOnCancellation { runCatching { context.unregisterReceiver(receiver) } }
+    // DownloadManager runs outside the app, so a cancelled call (for example a closed ViewModel)
+    // must stop it too; remove() stops the download and deletes its unfinished file.
+    continuation.invokeOnCancellation {
+        runCatching { context.unregisterReceiver(receiver) }
+        downloadId.get().takeIf { it != -1L }?.let { runCatching { downloadManager.remove(it) } }
+    }
 
     val id = downloadManager.enqueue(request)
     downloadId.set(id)
     if (id == -1L) {
         runCatching { context.unregisterReceiver(receiver) }
         continuation.resumeWithException(KDownloadFileException("Failed to start download"))
+    } else if (!continuation.isActive) {
+        // Cancelled while it was being enqueued, before the handler could see the id.
+        runCatching { downloadManager.remove(id) }
     } else {
         onEnqueued(id)
     }

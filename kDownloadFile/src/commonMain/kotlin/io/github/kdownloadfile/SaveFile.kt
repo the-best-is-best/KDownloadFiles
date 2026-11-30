@@ -2,8 +2,7 @@ package io.github.kdownloadfile
 
 import io.github.kdownloadfile.configration.KDownloadFileConfiguration
 import io.github.kdownloadfile.internal.ProgressReporter
-import io.github.kdownloadfile.internal.withProgress
-import kotlinx.coroutines.CancellationException
+import io.github.kdownloadfile.internal.runTransfer
 
 /**
  * Saves content you already have (for example a response body you downloaded yourself with Ktor)
@@ -24,6 +23,7 @@ import kotlinx.coroutines.CancellationException
  * On JS the browser downloads the file, and the result is a blob URL instead of a path.
  *
  * @param onProgress called while the file is written, on the caller's coroutine.
+ * @param id identifies this call in [KDownloadEvents] (generated when left out).
  * @return the path of the saved file, which can be passed to [openFile].
  */
 suspend fun saveFile(
@@ -32,16 +32,9 @@ suspend fun saveFile(
     folderName: String? = null,
     configuration: KDownloadFileConfiguration = KDownloadFileConfiguration(),
     onProgress: ((KDownloadProgress) -> Unit)? = null,
-): Result<String> = try {
-    Result.success(
-        withProgress(onProgress) { progress ->
-            platformSaveFile(bytes, fileName, folderName, configuration, progress)
-        }
-    )
-} catch (e: CancellationException) {
-    throw e
-} catch (e: Throwable) {
-    Result.failure(e)
+    id: String? = null,
+): Result<String> = runTransfer(id, KDownloadEvent.Kind.Save, fileName, onProgress) { progress ->
+    platformSaveFile(bytes, fileName, folderName, configuration, progress)
 }
 
 /** Writes the file; returns its path and throws on failure. */

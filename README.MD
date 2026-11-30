@@ -34,6 +34,7 @@
 - [API](#-api)
 - [Where files are saved](#-where-files-are-saved)
 - [Progress](#-progress)
+- [Listening to all transfers (shared code)](#-listening-to-all-transfers-shared-code)
 - [Errors](#-errors)
 - [Saving content you downloaded yourself](#-saving-content-you-downloaded-yourself)
 - [Configuration](#%EF%B8%8F-configuration)
@@ -126,6 +127,7 @@ suspend fun downloadFile(
     configuration: KDownloadFileConfiguration = KDownloadFileConfiguration(),
     customHeaders: Map<String, String> = emptyMap(),
     onProgress: ((KDownloadProgress) -> Unit)? = null,
+    id: String? = null,                 // identifies the call in KDownloadEvents
 ): Result<String>
 
 /** Saves bytes you already have, to the same folders as downloadFile. No network request. */
@@ -135,6 +137,7 @@ suspend fun saveFile(
     folderName: String? = null,
     configuration: KDownloadFileConfiguration = KDownloadFileConfiguration(),
     onProgress: ((KDownloadProgress) -> Unit)? = null,
+    id: String? = null,
 ): Result<String>
 
 /** Opens a path returned by downloadFile / saveFile with the system's default app. */
@@ -182,6 +185,77 @@ when (val p = progress?.percent) {
 | iOS     | every ¼ s from `NSURLSession` (also shown in the Live Activity when it is on)          | per 64 KB written                               |
 | Desktop | per chunk received                                                                      | per 64 KB written                               |
 | Web     | per chunk received                                                                      | 0% then 100% (the browser saves it in one step) |
+
+## 📡 Listening to all transfers (shared code)
+
+`onProgress` is for the screen that started a download. When **shared code** starts it (for example
+a shared ViewModel) and a **native screen** shows it (SwiftUI, React, Compose), listen to the global
+events instead. Every `downloadFile` / `saveFile` call sends them, wherever it was started:
+
+`Started` → `Progress` (while it runs) → `Succeeded` (with the path) or `Failed` (with the error).
+
+Pass an `id` to the call so the screen knows which transfer an event belongs to (one is generated
+when left out).
+
+**Shared Kotlin code** starts the download:
+
+```kotlin
+class ReportsViewModel {
+    fun download(year: Int) = scope.launch {
+        downloadFile(url, "report_$year.pdf", folderName = "Reports", id = "report-$year")
+    }
+}
+```
+
+**Kotlin / Compose** listens (or collects `KDownloadEvents.events`, a `SharedFlow`):
+
+```kotlin
+val registration = KDownloadEvents.addListener { event ->
+    when (event) {
+        is KDownloadEvent.Started -> showLoader(event.id)
+        is KDownloadEvent.Progress -> showPercent(event.id, event.progress.percent)
+        is KDownloadEvent.Succeeded -> showDone(event.id, event.path)
+        is KDownloadEvent.Failed -> showError(event.id, event.error)
+    }
+}
+registration.remove() // when the screen goes away
+```
+
+**SwiftUI** listens (called on the main thread):
+
+```swift
+let registration = KDownloadFileSwift.shared.addListener { event in
+    switch event {
+    case let progress as FileEvent.Progress: percent[progress.id] = progress.progress.percent
+    case let finished as FileEvent.Finished: outcome[finished.id] = finished.outcome
+    default: break
+    }
+}
+// registration.remove()
+```
+
+**React** listens (the returned function removes the listener):
+
+```tsx
+useEffect(() => addDownloadListener((event) => {
+  if (event instanceof DownloadEvent.Progress) setPercent(event.progress.percent)
+  else if (event instanceof DownloadEvent.Finished) setResult(event.result)
+}), [])
+```
+
+Events arrive on the coroutine that called `downloadFile` (the main thread when it was called from
+the UI or a ViewModel scope); in Swift they are always on the main thread. The events are sent only
+while someone listens, so they cost nothing otherwise.
+
+### Cancelling and unfinished files
+
+The download belongs to the coroutine that called `downloadFile`. When it is cancelled (for example
+`viewModelScope` when the ViewModel is cleared), the download stops on every platform, its unfinished
+file is deleted, and listeners get `Failed`. An existing file with the same name is replaced only
+after the new one has fully arrived, so it is never lost to a broken download.
+
+To keep a download going after the screen closes, start it from a scope that lives as long as the
+app (for example an application-wide `CoroutineScope`) and show it with the listener above.
 
 ## ❗ Errors
 
@@ -318,10 +392,12 @@ function downloadFile(url: string, fileName: string, options?: FileOptions): Pro
 function saveBytes(bytes: Uint8Array, fileName: string, options?: FileOptions): Promise<DownloadResult>
 function saveText(text: string, fileName: string, options?: FileOptions): Promise<DownloadResult>
 function openFile(path: string): void
+function addDownloadListener(listener: (event: DownloadEvent) => void): () => void   // see "Listening to all transfers"
 
 interface FileOptions {                          // every field optional
   headers?: Record<string, string>               // e.g. { Authorization: 'Bearer …' }
   onProgress?: (p: DownloadProgress) => void
+  id?: string                                    // identifies the call in addDownloadListener events
 }
 
 class DownloadProgress { bytesDone: number; totalBytes: number | null; percent: number | null }

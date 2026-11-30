@@ -30,6 +30,7 @@ private val scope = MainScope()
  *
  * - `headers`: extra request headers, for example `{ Authorization: 'Bearer …' }` (downloads only).
  * - `onProgress`: called while the file downloads or is written.
+ * - `id`: identifies this call in [addDownloadListenerForJs] events (generated when left out).
  */
 @JsExport
 @JsPlainObject
@@ -37,6 +38,7 @@ external interface FileOptions {
     /** A plain object of header names to values, for example `{ Authorization: 'Bearer …' }`. */
     val headers: dynamic
     val onProgress: ((DownloadProgress) -> Unit)?
+    val id: String?
 }
 
 /** Downloads [url]; the browser then saves it as [fileName], like any download. */
@@ -53,6 +55,7 @@ fun downloadFileForJs(
             fileName,
             customHeaders = headersToMap(options?.headers),
             onProgress = options?.onProgress?.toKotlin(),
+            id = options?.id,
         ).toJs()
     }
 
@@ -95,7 +98,66 @@ private suspend fun save(
         bytes,
         fileName,
         onProgress = options?.onProgress?.toKotlin(),
+        id = options?.id,
     ).toJs()
+
+/**
+ * Listens to every download and save in the app, also the ones shared Kotlin code started.
+ * Returns a function that removes the listener (for example in a React effect's cleanup):
+ *
+ * ```ts
+ * useEffect(() => addDownloadListener((event) => {
+ *   if (event instanceof DownloadEvent.Progress) setPercent(event.progress.percent)
+ *   else if (event instanceof DownloadEvent.Finished) setResult(event.result)
+ * }), [])
+ * ```
+ */
+@JsExport
+@JsName("addDownloadListener")
+fun addDownloadListenerForJs(listener: (DownloadEvent) -> Unit): () -> Unit {
+    val registration = KDownloadEvents.addListener { event -> listener(event.toJs()) }
+    return { registration.remove() }
+}
+
+/** An event of [addDownloadListenerForJs]; check it with `instanceof`. */
+@JsExport
+sealed class DownloadEvent {
+    abstract val id: String
+    abstract val fileName: String
+
+    /** `"download"` or `"save"`. */
+    abstract val kind: String
+
+    class Started internal constructor(
+        override val id: String,
+        override val fileName: String,
+        override val kind: String,
+    ) : DownloadEvent()
+
+    class Progress internal constructor(
+        override val id: String,
+        override val fileName: String,
+        override val kind: String,
+        val progress: DownloadProgress,
+    ) : DownloadEvent()
+
+    class Finished internal constructor(
+        override val id: String,
+        override val fileName: String,
+        override val kind: String,
+        val result: DownloadResult,
+    ) : DownloadEvent()
+}
+
+private fun KDownloadEvent.toJs(): DownloadEvent {
+    val kindName = if (kind == KDownloadEvent.Kind.Download) "download" else "save"
+    return when (this) {
+        is KDownloadEvent.Started -> DownloadEvent.Started(id, fileName, kindName)
+        is KDownloadEvent.Progress -> DownloadEvent.Progress(id, fileName, kindName, progress.toJs())
+        is KDownloadEvent.Succeeded -> DownloadEvent.Finished(id, fileName, kindName, DownloadResult.Success(path))
+        is KDownloadEvent.Failed -> DownloadEvent.Finished(id, fileName, kindName, error.toJs())
+    }
+}
 
 private fun headersToMap(headers: dynamic): Map<String, String> =
     if (headers == null || headers == undefined) emptyMap()
@@ -130,22 +192,19 @@ sealed class DownloadResult {
 }
 
 private fun ((DownloadProgress) -> Unit).toKotlin(): (KDownloadProgress) -> Unit = { progress ->
-    this(
-        DownloadProgress(
-            progress.bytesDone.toDouble(),
-            progress.totalBytes?.toDouble(),
-            progress.percent
-        )
-    )
+    this(progress.toJs())
 }
+
+private fun KDownloadProgress.toJs() =
+    DownloadProgress(bytesDone.toDouble(), totalBytes?.toDouble(), percent)
 
 private fun Result<String>.toJs(): DownloadResult = fold(
     onSuccess = { path -> DownloadResult.Success(path) },
-    onFailure = { error ->
-        when (error) {
-            is KDownloadFileHttpException -> DownloadResult.HttpError(error.statusCode)
-            is KDownloadFileNoInternetException -> DownloadResult.NoInternet()
-            else -> DownloadResult.Failed(error.message ?: error.toString())
-        }
-    },
+    onFailure = { error -> error.toJs() },
 )
+
+private fun Throwable.toJs(): DownloadResult = when (this) {
+    is KDownloadFileHttpException -> DownloadResult.HttpError(statusCode)
+    is KDownloadFileNoInternetException -> DownloadResult.NoInternet()
+    else -> DownloadResult.Failed(message ?: toString())
+}
