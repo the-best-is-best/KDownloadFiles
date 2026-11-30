@@ -7,7 +7,7 @@ struct ContentView: View {
         title: "Download 10 MB",
         detail: "Shows the percentage while downloading."
     ) { onProgress in
-        try await KDownloadFileSwift.shared.download(
+        try await KDownloadFile.shared.download(
             url: "https://proof.ovh.net/files/10Mb.dat",
             fileName: "progress-test.dat",
             folderName: "Test",
@@ -19,7 +19,7 @@ struct ContentView: View {
         title: "Download a PDF",
         detail: "Saved in Files › On My iPhone › Demo › Downloads › Reports."
     ) { onProgress in
-        try await KDownloadFileSwift.shared.download(
+        try await KDownloadFile.shared.download(
             url: "https://www.rd.usda.gov/sites/default/files/pdf-sample_0.pdf",
             fileName: "sample.pdf",
             folderName: "Reports",
@@ -31,7 +31,7 @@ struct ContentView: View {
         title: "Save 20 MB",
         detail: "Saves data the app already has (saveFile)."
     ) { onProgress in
-        try await KDownloadFileSwift.shared.save(
+        try await KDownloadFile.shared.save(
             data: Data(count: 20 * 1024 * 1024),
             fileName: "save-test.dat",
             folderName: "Test",
@@ -43,7 +43,7 @@ struct ContentView: View {
         title: "Missing file (404)",
         detail: "Shows the error; nothing is saved."
     ) { onProgress in
-        try await KDownloadFileSwift.shared.download(
+        try await KDownloadFile.shared.download(
             url: "https://proof.ovh.net/files/this-file-does-not-exist.dat",
             fileName: "missing.dat",
             folderName: "Test",

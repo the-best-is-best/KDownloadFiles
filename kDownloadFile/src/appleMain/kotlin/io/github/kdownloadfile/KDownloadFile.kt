@@ -18,18 +18,18 @@ import platform.posix.memcpy
  * ```swift
  * import kDownloadFileKit
  *
- * let outcome = try await KDownloadFileSwift.shared.download(
+ * let outcome = try await KDownloadFile.shared.download(
  *     url: url, fileName: "report.pdf", folderName: "Reports",
  *     onProgress: { progress in self.percent = progress.percent }
  * )
- * if let success = outcome as? FileOutcome.Success { KDownloadFileSwift.shared.open(path: success.path) }
+ * if let success = outcome as? FileOutcome.Success { KDownloadFile.shared.open(path: success.path) }
  * else if let error = outcome as? FileOutcome.HttpError, error.statusCode == 404 { showNoResult() }
  * ```
  *
  * Every call returns a [FileOutcome] (it only throws when the Swift task is cancelled), and
  * `onProgress` is called on the main thread, so SwiftUI state can be set directly.
  */
-object KDownloadFileSwift {
+object KDownloadFile {
 
     /** Downloads [url] into `Documents/Downloads/<folderName>` (see [downloadFile]). */
     suspend fun download(
@@ -76,7 +76,7 @@ object KDownloadFileSwift {
      * registration and call `remove()` when the screen goes away.
      *
      * ```swift
-     * let registration = KDownloadFileSwift.shared.addListener { event in
+     * let registration = KDownloadFile.shared.addListener { event in
      *     switch event {
      *     case let p as FileEvent.Progress: self.percent[p.id] = p.progress.percent
      *     case let f as FileEvent.Finished: self.outcome[f.id] = f.outcome
@@ -93,7 +93,7 @@ object KDownloadFileSwift {
         }
 }
 
-/** An event of [KDownloadFileSwift.addListener]; check it with `as?` / `is` in Swift. */
+/** An event of [KDownloadFile.addListener]; check it with `as?` / `is` in Swift. */
 sealed class FileEvent {
     abstract val id: String
     abstract val fileName: String
@@ -147,7 +147,7 @@ class FileProgress internal constructor(
 
 /** Outcome of a call; check it with `as?` / `is` in Swift. */
 sealed class FileOutcome {
-    /** [path] can be passed to [KDownloadFileSwift.open]. */
+    /** [path] can be passed to [KDownloadFile.open]. */
     class Success internal constructor(val path: String) : FileOutcome()
 
     /** The server answered with [statusCode], for example 404. */

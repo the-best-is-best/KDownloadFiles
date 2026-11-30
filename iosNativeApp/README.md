@@ -15,13 +15,13 @@ Only the work comes from the Kotlin library: downloading, saving, progress and e
 
 ## How Swift calls the library
 
-The library's `appleMain` has a Swift-friendly API, `KDownloadFileSwift`
-(`kDownloadFile/src/appleMain/kotlin/io/github/kdownloadfile/KDownloadFileSwift.kt`):
+The library's `appleMain` has a Swift-friendly API, `KDownloadFile`
+(`kDownloadFile/src/appleMain/kotlin/io/github/kdownloadfile/KDownloadFile.kt`):
 
 ```swift
 import kDownloadFileKit
 
-let outcome = try await KDownloadFileSwift.shared.download(
+let outcome = try await KDownloadFile.shared.download(
     url: "https://example.com/report.pdf",
     fileName: "report.pdf",
     folderName: "Reports",
@@ -33,7 +33,7 @@ let outcome = try await KDownloadFileSwift.shared.download(
 )
 
 switch outcome {
-case let success as FileOutcome.Success:   KDownloadFileSwift.shared.open(path: success.path)
+case let success as FileOutcome.Success:   KDownloadFile.shared.open(path: success.path)
 case let http as FileOutcome.HttpError:    print("HTTP \(http.statusCode)")   // e.g. 404
 case is FileOutcome.NoInternet:            print("No internet")
 case let failed as FileOutcome.Failed:     print(failed.message)

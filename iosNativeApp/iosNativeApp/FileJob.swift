@@ -50,7 +50,7 @@ final class FileJob: ObservableObject, Identifiable {
 
     func open() {
         if case .done(let path) = state {
-            KDownloadFileSwift.shared.open(path: path)
+            KDownloadFile.shared.open(path: path)
         }
     }
 

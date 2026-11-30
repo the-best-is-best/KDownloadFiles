@@ -224,7 +224,7 @@ registration.remove() // when the screen goes away
 **SwiftUI** listens (called on the main thread):
 
 ```swift
-let registration = KDownloadFileSwift.shared.addListener { event in
+let registration = KDownloadFile.shared.addListener { event in
     switch event {
     case let progress as FileEvent.Progress: percent[progress.id] = progress.progress.percent
     case let finished as FileEvent.Finished: outcome[finished.id] = finished.outcome
@@ -507,7 +507,7 @@ Version 3 no longer uses the Swift package `KDownloadFileInterop` (deprecated):
 |------------------------------|----------------------------------------------------------------------------------------------------------------------------|
 | `sharedUI` + `androidSimple` | Compose app: a download with notification / Live Activity, and a "Progress test" section (download 10 MB, save 20 MB, 404) |
 | `web`                        | React app using the library's JS build directly (see above)                                                                |
-| `iosNativeApp`               | Native SwiftUI iPhone app calling the library through `KDownloadFileSwift` (see [iosNativeApp/README.md](iosNativeApp/README.md)) |
+| `iosNativeApp`               | Native SwiftUI iPhone app calling the library through `KDownloadFile` (see [iosNativeApp/README.md](iosNativeApp/README.md)) |
 
 ## 🛡 License
 
