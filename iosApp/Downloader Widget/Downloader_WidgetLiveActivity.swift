@@ -1,11 +1,11 @@
 import ActivityKit
 import WidgetKit
 import SwiftUI
-import KDownloadFileInterop
+import KFileLiveActivity
 
 struct Downloader_WidgetLiveActivity: Widget {
     var body: some WidgetConfiguration {
-        ActivityConfiguration(for: DownloadAttributes.self) { context in
+        ActivityConfiguration(for: FileTransferAttributes.self) { context in
             LiveActivityView(
                 fileName: context.attributes.fileName,
                 progress: context.state.progress,
@@ -19,7 +19,8 @@ struct Downloader_WidgetLiveActivity: Widget {
                         .font(.title2)
                 }
                 DynamicIslandExpandedRegion(.trailing) {
-                    Text(String(format: "%.0f%%", context.state.progress * 100))
+                    Text(context.state.status)
+                        .monospacedDigit()
                         .fontWeight(.semibold)
                         .foregroundColor(.blue)
                 }
@@ -30,8 +31,7 @@ struct Downloader_WidgetLiveActivity: Widget {
                             .font(.headline)
                             .lineLimit(1)
                             .truncationMode(.middle)
-                        ProgressView(value: context.state.progress)
-                            .progressViewStyle(LinearProgressViewStyle(tint: .blue))
+                        TransferProgressBar(progress: context.state.progress, tint: .blue)
                         Text(context.state.status)
                             .font(.caption2)
                             .foregroundColor(.gray)
@@ -42,7 +42,8 @@ struct Downloader_WidgetLiveActivity: Widget {
                 Image(systemName: "arrow.down.circle.fill")
                     .foregroundColor(.blue)
             } compactTrailing: {
-                Text(String(format: "%.0f%%", context.state.progress * 100))
+                Text(context.state.status)
+                    .monospacedDigit()
                     .fontWeight(.bold)
                     .foregroundColor(.blue)
             } minimal: {
@@ -67,8 +68,7 @@ struct LiveActivityView: View {
                 .truncationMode(.middle)
                 .foregroundColor(.white)
             
-            ProgressView(value: progress)
-                .progressViewStyle(LinearProgressViewStyle(tint: .white))
+            TransferProgressBar(progress: progress, tint: .white)
                 .scaleEffect(x: 1, y: 3, anchor: .center)
                 .background(Color.white.opacity(0.3))
                 .cornerRadius(4)
@@ -87,5 +87,21 @@ struct LiveActivityView: View {
                 ))
         )
         .padding(8)
+    }
+}
+
+/// A bar for `progress` 0–1, or a spinner while the size is unknown (`progress` is -1).
+struct TransferProgressBar: View {
+    let progress: Double
+    let tint: Color
+
+    var body: some View {
+        if progress >= 0 {
+            ProgressView(value: min(progress, 1))
+                .progressViewStyle(LinearProgressViewStyle(tint: tint))
+        } else {
+            ProgressView()
+                .tint(tint)
+        }
     }
 }

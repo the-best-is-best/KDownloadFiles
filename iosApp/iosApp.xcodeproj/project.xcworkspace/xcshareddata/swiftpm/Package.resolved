@@ -1,13 +1,13 @@
 {
-  "originHash" : "7efad4b958971b496557979d5c5c55444312af426cf3b43bc4be21bfe49cb93d",
+  "originHash" : "65d85a2defa7a9a13a3750b406d17f60655e73596cd67496c2aa6863c787de08",
   "pins" : [
     {
-      "identity" : "kdownloadfileinterop",
+      "identity" : "kfileliveactivity",
       "kind" : "remoteSourceControl",
-      "location" : "https://github.com/the-best-is-best/KDownloadFileInterop",
+      "location" : "https://github.com/the-best-is-best/KFileLiveActivity",
       "state" : {
-        "revision" : "1c8d298d05948e4adc6ee386dfca74ab12560f4c",
-        "version" : "0.2.0"
+        "branch" : "main",
+        "revision" : "feeac1bdacc115f9213c6ac9d4201516b92971da"
       }
     }
   ],

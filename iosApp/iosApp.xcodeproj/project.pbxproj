@@ -10,12 +10,12 @@
 		419AF3D22E072E7400F9A730 /* WidgetKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 419AF39A2E070B9000F9A730 /* WidgetKit.framework */; };
 		419AF3D32E072E7400F9A730 /* SwiftUI.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 419AF39C2E070B9000F9A730 /* SwiftUI.framework */; };
 		419AF3E02E072E7600F9A730 /* Downloader WidgetExtension.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 419AF3D12E072E7400F9A730 /* Downloader WidgetExtension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
-		41EB72212E0814BE0057EB06 /* KDownloadFileInterop in Frameworks */ = {isa = PBXBuildFile; productRef = 41EB72202E0814BE0057EB06 /* KDownloadFileInterop */; };
-		41EB72262E0824F30057EB06 /* KDownloadFileInterop in Frameworks */ = {isa = PBXBuildFile; productRef = 41EB72252E0824F30057EB06 /* KDownloadFileInterop */; };
-		41EB72282E0827920057EB06 /* KDownloadFileInterop in Frameworks */ = {isa = PBXBuildFile; productRef = 41EB72272E0827920057EB06 /* KDownloadFileInterop */; };
+		41EB72262E0824F30057EB06 /* KFileLiveActivity in Frameworks */ = {isa = PBXBuildFile; productRef = 41EB72252E0824F30057EB06 /* KFileLiveActivity */; };
+		41EB72282E0827920057EB06 /* KFileLiveActivity in Frameworks */ = {isa = PBXBuildFile; productRef = 41EB72272E0827920057EB06 /* KFileLiveActivity */; };
 		A93A953B29CC810C00F8E227 /* iosApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = A93A953A29CC810C00F8E227 /* iosApp.swift */; };
 		A93A953F29CC810D00F8E227 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = A93A953E29CC810D00F8E227 /* Assets.xcassets */; };
 		A93A954229CC810D00F8E227 /* Preview Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = A93A954129CC810D00F8E227 /* Preview Assets.xcassets */; };
+		41EB72292E0824F30057EB06 /* KFileLiveActivity in Embed Frameworks */ = {isa = PBXBuildFile; productRef = 41EB72252E0824F30057EB06 /* KFileLiveActivity */; settings = {ATTRIBUTES = (CodeSignOnCopy, ); }; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -38,6 +38,17 @@
 				419AF3E02E072E7600F9A730 /* Downloader WidgetExtension.appex in Embed Foundation Extensions */,
 			);
 			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		41EB722A2E0824F30057EB06 /* Embed Frameworks */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 10;
+			files = (
+				41EB72292E0824F30057EB06 /* KFileLiveActivity in Embed Frameworks */,
+			);
+			name = "Embed Frameworks";
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXCopyFilesBuildPhase section */
@@ -74,7 +85,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				419AF3D32E072E7400F9A730 /* SwiftUI.framework in Frameworks */,
-				41EB72282E0827920057EB06 /* KDownloadFileInterop in Frameworks */,
+				41EB72282E0827920057EB06 /* KFileLiveActivity in Frameworks */,
 				419AF3D22E072E7400F9A730 /* WidgetKit.framework in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -83,8 +94,7 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				41EB72262E0824F30057EB06 /* KDownloadFileInterop in Frameworks */,
-				41EB72212E0814BE0057EB06 /* KDownloadFileInterop in Frameworks */,
+				41EB72262E0824F30057EB06 /* KFileLiveActivity in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -159,7 +169,7 @@
 			);
 			name = "Downloader WidgetExtension";
 			packageProductDependencies = (
-				41EB72272E0827920057EB06 /* KDownloadFileInterop */,
+				41EB72272E0827920057EB06 /* KFileLiveActivity */,
 			);
 			productName = "Downloader WidgetExtension";
 			productReference = 419AF3D12E072E7400F9A730 /* Downloader WidgetExtension.appex */;
@@ -174,6 +184,7 @@
 				A93A953429CC810C00F8E227 /* Frameworks */,
 				A93A953529CC810C00F8E227 /* Resources */,
 				419AF3AD2E070B9200F9A730 /* Embed Foundation Extensions */,
+				41EB722A2E0824F30057EB06 /* Embed Frameworks */,
 			);
 			buildRules = (
 			);
@@ -181,6 +192,9 @@
 				419AF3DF2E072E7600F9A730 /* PBXTargetDependency */,
 			);
 			name = iosApp;
+			packageProductDependencies = (
+				41EB72252E0824F30057EB06 /* KFileLiveActivity */,
+			);
 			productName = iosApp;
 			productReference = A93A953729CC810C00F8E227 /* Demo App.app */;
 			productType = "com.apple.product-type.application";
@@ -212,7 +226,7 @@
 			);
 			mainGroup = A93A952E29CC810C00F8E227;
 			packageReferences = (
-				41EB72242E0824F30057EB06 /* XCRemoteSwiftPackageReference "KDownloadFileInterop" */,
+				41EB72242E0824F30057EB06 /* XCRemoteSwiftPackageReference "KFileLiveActivity" */,
 			);
 			productRefGroup = A93A953829CC810C00F8E227 /* Products */;
 			projectDirPath = "";
@@ -259,7 +273,7 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
-			shellScript = "cd \"$SRCROOT/..\"\n./gradlew :composeApp:embedAndSignAppleFrameworkForXcode\n";
+			shellScript = "cd \"$SRCROOT/..\"\n./gradlew :sharedUI:embedAndSignAppleFrameworkForXcode\n";
 		};
 /* End PBXShellScriptBuildPhase section */
 
@@ -494,7 +508,7 @@
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = iosApp/Info.plist;
 				INFOPLIST_KEY_LSSupportsOpeningDocumentsInPlace = YES;
-				INFOPLIST_KEY_NSSupportsLiveActivities = NO;
+				INFOPLIST_KEY_NSSupportsLiveActivities = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 16.6;
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -530,7 +544,7 @@
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = iosApp/Info.plist;
 				INFOPLIST_KEY_LSSupportsOpeningDocumentsInPlace = YES;
-				INFOPLIST_KEY_NSSupportsLiveActivities = NO;
+				INFOPLIST_KEY_NSSupportsLiveActivities = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 16.6;
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -584,39 +598,26 @@
 /* End XCConfigurationList section */
 
 /* Begin XCRemoteSwiftPackageReference section */
-		41EB721F2E0814BE0057EB06 /* XCRemoteSwiftPackageReference "KDownloadFileInterop" */ = {
+		41EB72242E0824F30057EB06 /* XCRemoteSwiftPackageReference "KFileLiveActivity" */ = {
 			isa = XCRemoteSwiftPackageReference;
-			repositoryURL = "https://github.com/the-best-is-best/KDownloadFileInterop";
+			repositoryURL = "https://github.com/the-best-is-best/KFileLiveActivity";
 			requirement = {
-				kind = upToNextMajorVersion;
-				minimumVersion = 0.1.0;
-			};
-		};
-		41EB72242E0824F30057EB06 /* XCRemoteSwiftPackageReference "KDownloadFileInterop" */ = {
-			isa = XCRemoteSwiftPackageReference;
-			repositoryURL = "https://github.com/the-best-is-best/KDownloadFileInterop";
-			requirement = {
-				kind = upToNextMajorVersion;
-				minimumVersion = "0.1.2-rc1";
+				branch = main;
+				kind = branch;
 			};
 		};
 /* End XCRemoteSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
-		41EB72202E0814BE0057EB06 /* KDownloadFileInterop */ = {
+		41EB72252E0824F30057EB06 /* KFileLiveActivity */ = {
 			isa = XCSwiftPackageProductDependency;
-			package = 41EB721F2E0814BE0057EB06 /* XCRemoteSwiftPackageReference "KDownloadFileInterop" */;
-			productName = KDownloadFileInterop;
+			package = 41EB72242E0824F30057EB06 /* XCRemoteSwiftPackageReference "KFileLiveActivity" */;
+			productName = KFileLiveActivity;
 		};
-		41EB72252E0824F30057EB06 /* KDownloadFileInterop */ = {
+		41EB72272E0827920057EB06 /* KFileLiveActivity */ = {
 			isa = XCSwiftPackageProductDependency;
-			package = 41EB72242E0824F30057EB06 /* XCRemoteSwiftPackageReference "KDownloadFileInterop" */;
-			productName = KDownloadFileInterop;
-		};
-		41EB72272E0827920057EB06 /* KDownloadFileInterop */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = 41EB72242E0824F30057EB06 /* XCRemoteSwiftPackageReference "KDownloadFileInterop" */;
-			productName = KDownloadFileInterop;
+			package = 41EB72242E0824F30057EB06 /* XCRemoteSwiftPackageReference "KFileLiveActivity" */;
+			productName = KFileLiveActivity;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

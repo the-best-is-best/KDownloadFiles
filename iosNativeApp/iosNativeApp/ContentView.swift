@@ -2,6 +2,8 @@ import SwiftUI
 import kDownloadFileKit
 
 struct ContentView: View {
+    @StateObject private var monitor = TransferMonitor()
+
     /// The test files: a 10 MB file with a known size, a real PDF to open, and a missing file.
     @StateObject private var download10Mb = FileJob(
         title: "Download 10 MB",
@@ -71,6 +73,24 @@ struct ContentView: View {
                     FileJobRow(job: missingFile)
                 } header: {
                     Text("Errors")
+                }
+
+                Section {
+                    if monitor.entries.isEmpty {
+                        Text("Start any download or save above.")
+                            .foregroundStyle(.secondary)
+                    }
+                    ForEach(monitor.entries) { entry in
+                        HStack {
+                            Label(entry.fileName, systemImage: entry.isDownload ? "arrow.down.circle" : "square.and.arrow.down")
+                            Spacer()
+                            Text(entry.status)
+                                .monospacedDigit()
+                                .foregroundStyle(.secondary)
+                        }
+                    }
+                } header: {
+                    Text("All transfers (global listener)")
                 } footer: {
                     Text("All screens here are SwiftUI. Downloading, saving, progress and errors come from the Kotlin library.")
                 }
